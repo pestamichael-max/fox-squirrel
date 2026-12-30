@@ -1,5 +1,14 @@
 2026-12-30  Griswold & Hamilton Technologies LLC
 
+	* FOX_SQUIRREL_DESIGN_SPEC.md (Versioning): The operator's numbering
+	rule.  New functionality, sub-releases and emergency patches raise
+	the middle number; fixes for breakage or odd inconsistencies raise
+	the last; the two count independently and never reset each other.
+	(Release procedure): Raise only the slot the change calls for.
+	* fox_squirrel/__init__.py (APP_VERSION): Comment states the rule.
+
+2026-12-30  Griswold & Hamilton Technologies LLC
+
 	Fox Squirrel 1.0.0: first release under the new name.  Merges Club
 	Ripper v6 with Magpie 7.0.0 and Nutcracker 7.1.0, all now deprecated.
 	Versions from here take the form Release.new.Patch; the middle

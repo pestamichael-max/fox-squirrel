@@ -65,12 +65,20 @@ Every module states its purpose, design and sources in its own docstring.
 ## 5. Versioning
 
 Fox Squirrel starts at **1.0.0** (operator's choice, 30 December 2026). Versions
-take the form **Release.new.Patch** (`R.n.P`): the middle number rises by one with
-every push (n + 1); the first number marks a release, the last a patch.
-From 30 December 2026 every patch update also gets its own number and its own
-push. Which
-slot a fix raises, against a new feature, is put to the operator and recorded here
-when answered.
+take the form **Release.new.Patch** (`R.n.P`), and every change that is pushed gets
+its own number.
+
+| Slot | Raised by | Example |
+|---|---|---|
+| **R**, release | A main-line release | 1.x.x to 2.x.x |
+| **n**, new | New functionality, a sub-release, or an emergency patch | 1.23.78 to 1.24.78 |
+| **P**, patch | A fix for something broken or an odd inconsistency | 1.23.78 to 1.23.79 |
+
+The middle and last numbers are **two independent counters**: raising one never
+resets the other (for example, 1.23.78 becomes 1.26.78
+or 1.23.79). Each push raises its counter by one. What happens to
+the middle and last numbers when the release number rises is settled with the
+operator when the first main-line release after 1.x comes.
 
 ### Release procedure and history (binding on whoever pushes)
 
@@ -79,7 +87,8 @@ as commits on top of the last, and every release is tagged.
 
 1. Make the change in one or more commits, each doing one thing, with a message
    that says what and why. Add a GNU ChangeLog entry for it in the same commit.
-2. Raise `APP_VERSION` in `fox_squirrel/__init__.py`, add the dated release line to
+2. Raise the one slot the change calls for (table above), leaving the others as they
+   are. Set `APP_VERSION` in `fox_squirrel/__init__.py`, add the dated release line to
    `ChangeLog`, and bring this specification into step, in one commit titled
    `Release R.n.P`.
 3. Run the whole test suite; release nothing that fails.

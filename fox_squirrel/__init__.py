@@ -48,7 +48,9 @@ Sources
 APP_NAME = "Fox Squirrel"
 
 #: Version of this release, in the G&H form Release.new.Patch (chosen on
-#: 30 December 2026): the middle number rises by one with every push.
+#: 30 December 2026).  New functionality, sub-releases and emergency patches
+#: raise the middle number; fixes for breakage raise the last; the two count
+#: independently and never reset each other.  See the design spec, section 5.
 APP_VERSION = "1.0.0"
 
 #: The G&H project identifier.
