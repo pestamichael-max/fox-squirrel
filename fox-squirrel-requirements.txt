@@ -1,0 +1,7 @@
+# Fox Squirrel: Python packages.  Install with:
+#   python -m pip install -U -r fox-squirrel-requirements.txt
+# yt-dlp with the [default] extra brings yt-dlp-ejs, the JavaScript components
+# YouTube signature solving now needs.  Pillow draws the thumbnails; without it
+# the choosing grid still works, with title-only tiles.
+yt-dlp[default]
+Pillow
