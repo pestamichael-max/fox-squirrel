@@ -7,6 +7,10 @@
 
 # Fox Squirrel
 
+> **Alpha.** Fox Squirrel 1.0.0 passes its automated tests but has not yet been
+> run against live YouTube or on Windows by its makers. Expect rough edges, keep
+> a backup of any folder you point it at, and please report what breaks.
+
 *Gather many YouTube playlists into one folder of maximum-quality video, and choose
 what to keep before a single byte is fetched.*
 
@@ -112,4 +116,10 @@ The full design, with the reasoning behind each decision, is in
 
 ## Licence
 
-Apache License 2.0; see `LICENSE` and `NOTICE`.
+The source code and documentation are under the Apache License 2.0; see `LICENSE`
+and `NOTICE`.
+
+**The icons are not.** The Fox Squirrel icons in `fox_squirrel/artwork` are
+Copyright 2026 Griswold & Hamilton Technologies LLC, all rights reserved. A fork
+or modified version must use artwork of its own; see
+`fox_squirrel/artwork/FOX_SQUIRREL_ARTWORK_RIGHTS.txt`.

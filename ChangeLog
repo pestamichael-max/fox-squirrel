@@ -6,6 +6,11 @@
 	the last; the two count independently and never reset each other.
 	(Release procedure): Raise only the slot the change calls for.
 	* fox_squirrel/__init__.py (APP_VERSION): Comment states the rule.
+	* NOTICE: The icons are all rights reserved, not Apache-2.0.
+	* fox_squirrel/artwork/FOX_SQUIRREL_ARTWORK_RIGHTS.txt: New file.
+	* README_FOX_SQUIRREL.md: Alpha notice; the icons' licence.
+	* FOX_SQUIRREL_DESIGN_SPEC.md (Icons): The icons' licence and the
+	alpha marking.
 
 2026-12-30  Griswold & Hamilton Technologies LLC
 

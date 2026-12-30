@@ -1,7 +1,16 @@
 Fox Squirrel (GH-FOXSQUIRREL-001)
 Copyright 2026 Griswold & Hamilton Technologies LLC
 
-This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+This product's source code and documentation are licensed under the Apache
+License, Version 2.0 (see LICENSE), with one exception:
+
+The Fox Squirrel icons and logo artwork, being every file in the directory
+fox_squirrel/artwork (the three original drawings and every size derived from
+them), are Copyright 2026 Griswold & Hamilton Technologies LLC, all rights
+reserved.  They are NOT licensed under the Apache License.  They are included
+so that this program shows its own icon; anyone redistributing a modified
+version, or using any part of this code in another program, must replace them
+with artwork of their own.  See fox_squirrel/artwork/FOX_SQUIRREL_ARTWORK_RIGHTS.txt.
 
 Fox Squirrel uses, but does not include, yt-dlp (The Unlicense), Pillow
 (MIT-CMU licence), FFmpeg, and Chromaprint's fpcalc, each installed separately

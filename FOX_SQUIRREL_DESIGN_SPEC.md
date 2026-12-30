@@ -123,6 +123,15 @@ hand.
   On Windows the process claims its own taskbar identity, so the squirrel replaces
   Python's icon.
 * The README shows light or dark after the reader's GitHub theme.
+* **Licence (operator's decision, 30 December 2026):** the icons are *not* under
+  Apache-2.0. They are Copyright Griswold & Hamilton Technologies LLC, all rights
+  reserved, so forks must use their own; recorded in `NOTICE`, the README and
+  `fox_squirrel/artwork/FOX_SQUIRREL_ARTWORK_RIGHTS.txt`. Set aside: Apache-2.0 for
+  the icons too, which would let any copy keep the brand. The program runs without
+  the icon files, so a fork can drop them.
+* **Alpha marking:** the operator agreed that Fox Squirrel may go public before the
+  first live run if it is plainly marked alpha; the README opens with that notice,
+  to be removed in the first release after the live and stress tests pass.
 
 ## 5b. Two faces, three looks
 
@@ -185,6 +194,4 @@ for each, and is written on every exit path.
   brand, that can offer his other projects as optional extras. Fox Squirrel's
   installer will come from that shared wizard, built later as its own work; no
   Fox Squirrel-only installer is planned.
-* Icon licence: whether the artwork is published under Apache-2.0 with the code or
-  kept under separate terms, to settle before the push.
 * GitHub publication goes through a privacy scan of files and history.
