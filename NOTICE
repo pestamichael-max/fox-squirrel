@@ -1,0 +1,8 @@
+Fox Squirrel (GH-FOXSQUIRREL-001)
+Copyright 2026 Griswold & Hamilton Technologies LLC
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Fox Squirrel uses, but does not include, yt-dlp (The Unlicense), Pillow
+(MIT-CMU licence), FFmpeg, and Chromaprint's fpcalc, each installed separately
+under its own licence.
