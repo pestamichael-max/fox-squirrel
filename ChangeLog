@@ -1,0 +1,62 @@
+2026-12-30  Griswold & Hamilton Technologies LLC
+
+	Fox Squirrel 1.0.0: first release under the new name.  Merges Club
+	Ripper v6 with Magpie 7.0.0 and Nutcracker 7.1.0, all now deprecated.
+	Versions from here take the form Release.new.Patch; the middle
+	number rises by one with every push.
+
+	* fox_squirrel/artwork: New directory.  The operator's three icon
+	renderings (light, dark, developer), originals kept untouched, with
+	PNG and ICO sizes derived from them.
+	* fox_squirrel/window_icon_artwork.py: New file.  Window and taskbar
+	icon for each look; size derivation.
+	* fox_squirrel/desk_colour_schemes.py: New file.  The light, dark and
+	developer looks, each a whole colour scheme with its icon.
+	* fox_squirrel/desk_window.py: Two faces.  Opens simple and light
+	(playlists, folder, Make it happen); Dark mode switch, remembered;
+	More options unfolds every option and the log and puts on the
+	developer look.
+	(main): Claim a taskbar identity before the window opens.
+	* fox_squirrel/curation_grid.py (CurationDialog, choose, TkChooser):
+	Wear the look of the window that opened the grid.
+	* FOX_SQUIRREL_DESIGN_SPEC.md: Versioning and the release procedure;
+	history is kept, every release tagged vR.n.P.
+	* tests/test_fox_squirrel_icons.py: New file.  Icons, contrast of
+	every look, and the window unfolding and folding.
+
+	* fox_squirrel/harvest_settings.py: New file.  Video by default
+	(Magpie defaulted to MP3); no skip=webpage on the first listing pass
+	(v6's error of 2026-07-12).
+	* fox_squirrel/extractor_seam.py: New file.  The only importer of
+	yt-dlp.
+	* fox_squirrel/playlist_roster.py: New file.  Magpie's roster format.
+	* fox_squirrel/environment_preflight.py: New file.  v6's checks, plus
+	a staleness warning, an in-place yt-dlp update, a test extraction
+	before downloading, and LibreWolf cookie support.
+	* fox_squirrel/completeness_gate.py: New file.  v6's two-stage gate,
+	judged per playlist; failures sorted into five causes.
+	* fox_squirrel/seed_cache_ledger.py: New file.  SQLite ledger, schema
+	v1, with an ISO 8601 schema change log.
+	* fox_squirrel/harvest_planner.py: New file.  Serial listing with
+	jitter, quarantine, remedial pass, four-layer deduplication honouring
+	Club Ripper and Magpie files in place.
+	* fox_squirrel/disk_capacity_preflight.py: New file.  Calibrated
+	duration-times-rate estimate; peak, not sum.
+	* fox_squirrel/harvest_executor.py: New file.  Bounded pool; v6's
+	format recipe; stratified retries, including the long-video 403
+	recovery and sign-in awareness.
+	* fox_squirrel/harvest_report.py: New file.  Failures grouped by cause
+	with the remedy for each.
+	* fox_squirrel/acoustic_twin_survey.py: New file.  Chromaprint
+	duplicate survey; report only.
+	* fox_squirrel/tile_selection.py, fox_squirrel/tile_geometry.py,
+	fox_squirrel/thumbnail_fetcher.py: New files, from Nutcracker 7.1.0;
+	geometry off-by-one fixed; Windows cache folder.
+	* fox_squirrel/curation_grid.py: New file.  The 7.1.0 grid, now
+	windowed for playlists of thousands, with a capped picture cache.
+	* fox_squirrel/curation_bridge.py: New file.  The 7.1.0 hooks, wired in.
+	* fox_squirrel/harvest_runner.py: New file.  The whole run, settled on
+	every exit path.
+	* fox_squirrel/command_line_shell.py, fox_squirrel/desk_window.py:
+	New files.
+	* tests/: 38 tests against a stand-in yt-dlp.
