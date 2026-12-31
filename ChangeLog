@@ -1,5 +1,9 @@
 2026-12-30  Griswold & Hamilton Technologies LLC
 
+	Fox Squirrel 1.0.1: runs and tests cleanly without the icon files.
+
+2026-12-30  Griswold & Hamilton Technologies LLC
+
 	The icon files are held back from this repository and its history.
 	* README_FOX_SQUIRREL.md: Remove the picture; state that the icons are
 	not here yet.

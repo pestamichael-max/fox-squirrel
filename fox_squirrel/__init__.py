@@ -51,7 +51,7 @@ APP_NAME = "Fox Squirrel"
 #: 30 December 2026).  New functionality, sub-releases and emergency patches
 #: raise the middle number; fixes for breakage raise the last; the two count
 #: independently and never reset each other.  See the design spec, section 5.
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 
 #: The G&H project identifier.
 PROJECT_ID = "GH-FOXSQUIRREL-001"

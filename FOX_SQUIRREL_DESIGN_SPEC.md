@@ -1,4 +1,4 @@
-# Fox Squirrel 1.0.0 — minimum design specification
+# Fox Squirrel 1.0.1 — minimum design specification
 
 GH-FOXSQUIRREL-001 · Griswold & Hamilton Technologies LLC · 30 December 2026
 

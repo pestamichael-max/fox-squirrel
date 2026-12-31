@@ -1,6 +1,6 @@
 # Fox Squirrel
 
-> **Alpha.** Fox Squirrel 1.0.0 passes its automated tests but has not yet been
+> **Alpha.** Fox Squirrel 1.0.1 passes its automated tests but has not yet been
 > run against live YouTube or on Windows by its makers. Expect rough edges, keep
 > a backup of any folder you point it at, and please report what breaks.
 
