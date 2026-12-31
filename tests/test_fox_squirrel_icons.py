@@ -51,8 +51,14 @@ def _png_size(path: str) -> tuple[int, int]:
     return struct.unpack(">II", header[16:24])
 
 
+def _icons_present() -> bool:
+    """True where the icon files, which may be held back, are in the tree."""
+    return os.path.exists(art.original_path("light"))
+
+
 class IconArtworkTest(unittest.TestCase):
 
+    @unittest.skipUnless(_icons_present(), "the icon files are held back")
     def test_every_size_exists_at_its_stated_edge(self):
         for mode in art.ICON_MODES:
             self.assertTrue(os.path.exists(art.original_path(mode)), mode)
@@ -65,6 +71,20 @@ class IconArtworkTest(unittest.TestCase):
         self.assertEqual(art.choose_icon_mode("chartreuse"), "light")
         self.assertEqual(art.choose_icon_mode(None), "light")
 
+    def test_missing_icons_leave_the_default(self):
+        root = _tk_root_or_skip(self)
+        import tempfile
+        from unittest import mock
+        try:
+            root.withdraw()
+            with tempfile.TemporaryDirectory() as empty, \
+                    mock.patch.object(art, "ARTWORK_DIR", empty):
+                for mode in art.ICON_MODES:
+                    self.assertIsNone(art.apply_window_icon(root, mode))
+        finally:
+            root.destroy()
+
+    @unittest.skipUnless(_icons_present(), "the icon files are held back")
     def test_tk_accepts_the_icon(self):
         root = _tk_root_or_skip(self)
         try:
@@ -111,8 +131,10 @@ class LooksTest(unittest.TestCase):
                 window.dark.set(True)
                 window._apply_look()
                 self.assertEqual(window.scheme.name, "dark")
-                self.assertEqual(root._foxsquirrel_icon_photos[0].cget("file"),
-                                 art.png_path("dark", 256))
+                if _icons_present():
+                    self.assertEqual(
+                        root._foxsquirrel_icon_photos[0].cget("file"),
+                        art.png_path("dark", 256))
                 window._toggle_expanded()
                 root.update()
                 self.assertEqual(window.scheme.name, "developer")

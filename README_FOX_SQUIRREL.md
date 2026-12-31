@@ -1,10 +1,3 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="fox_squirrel/artwork/foxsquirrel-icon-dark-256.png">
-    <img src="fox_squirrel/artwork/foxsquirrel-icon-light-256.png" width="160" alt="Fox Squirrel: a squirrel in headphones holding a quarter-inch jack beside a small amplifier">
-  </picture>
-</p>
-
 # Fox Squirrel
 
 > **Alpha.** Fox Squirrel 1.0.0 passes its automated tests but has not yet been
@@ -106,7 +99,7 @@ Exit status: 0 complete, 1 partial, 2 aborted, 3 cancelled, 4 bad usage.
 python -m unittest discover -s tests -v
 ```
 
-44 tests; they replace yt-dlp with a stand-in, so they need no network and can
+45 tests; they replace yt-dlp with a stand-in, so they need no network and can
 fabricate the failures a live host will not reliably produce.
 
 ## Design
@@ -119,7 +112,8 @@ The full design, with the reasoning behind each decision, is in
 The source code and documentation are under the Apache License 2.0; see `LICENSE`
 and `NOTICE`.
 
-**The icons are not.** The Fox Squirrel icons in `fox_squirrel/artwork` are
+**The icons are not, and are not in this repository yet.** Until they are added,
+the program shows the toolkit's default icon. The Fox Squirrel icons are
 Copyright 2026 Griswold & Hamilton Technologies LLC, all rights reserved. A fork
 or modified version must use artwork of its own; see
 `fox_squirrel/artwork/FOX_SQUIRREL_ARTWORK_RIGHTS.txt`.

@@ -122,7 +122,9 @@ hand.
 * The desk window and the grid show the icon in the title bar and on the taskbar.
   On Windows the process claims its own taskbar identity, so the squirrel replaces
   Python's icon.
-* The README shows light or dark after the reader's GitHub theme.
+* **Held back (operator's decision, 30 December 2026):** the icon files are not in
+  the public repository or its history yet. The program shows the toolkit's default
+  icon without them, and the tests that need the files are skipped.
 * **Licence (operator's decision, 30 December 2026):** the icons are *not* under
   Apache-2.0. They are Copyright Griswold & Hamilton Technologies LLC, all rights
   reserved, so forks must use their own; recorded in `NOTICE`, the README and

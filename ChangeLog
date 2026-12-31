@@ -1,5 +1,15 @@
 2026-12-30  Griswold & Hamilton Technologies LLC
 
+	The icon files are held back from this repository and its history.
+	* README_FOX_SQUIRREL.md: Remove the picture; state that the icons are
+	not here yet.
+	* NOTICE, fox_squirrel/artwork/FOX_SQUIRREL_ARTWORK_RIGHTS.txt,
+	FOX_SQUIRREL_DESIGN_SPEC.md (Icons): Likewise.
+	* tests/test_fox_squirrel_icons.py (test_missing_icons_leave_the_default):
+	New test.  Skip the checks that need the icon files when they are absent.
+
+2026-12-30  Griswold & Hamilton Technologies LLC
+
 	* FOX_SQUIRREL_DESIGN_SPEC.md (Versioning): The operator's numbering
 	rule.  New functionality, sub-releases and emergency patches raise
 	the middle number; fixes for breakage or odd inconsistencies raise
