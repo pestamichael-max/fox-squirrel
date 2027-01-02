@@ -187,11 +187,28 @@ class SeedCacheLedger:
         self._lock = threading.RLock()
         self._db = sqlite3.connect(path, timeout=10.0, check_same_thread=False,
                                    isolation_level=None)  # explicit transactions
-        self._db.row_factory = sqlite3.Row
-        self._db.execute("PRAGMA journal_mode=WAL")
-        self._db.execute("PRAGMA busy_timeout=10000")
-        self._db.execute("PRAGMA foreign_keys=ON")
-        self._establish()
+        # Any failure from here to the end of construction must release the
+        # connection before it propagates.  The caller never receives a
+        # ledger object, so it can never call close(); an open connection
+        # would then hold the database file (and its -wal and -shm
+        # companions) until the garbage collector happened upon it.  Linux
+        # tolerates that; Windows refuses to delete or rename a file another
+        # handle holds open, which is how the refusal of a too-new ledger
+        # (LedgerTooNew) left test_refuses_newer unable to clean up on the
+        # first Windows run, 2 January 2027.  (See the ChangeLog entry of
+        # that date.)
+        try:
+            self._db.row_factory = sqlite3.Row
+            self._db.execute("PRAGMA journal_mode=WAL")
+            self._db.execute("PRAGMA busy_timeout=10000")
+            self._db.execute("PRAGMA foreign_keys=ON")
+            self._establish()
+        except BaseException:
+            # BaseException, not Exception: a KeyboardInterrupt during the
+            # pragmas must not leak the handle either.  No checkpoint is
+            # attempted; nothing was written that a checkpoint could save.
+            self._db.close()
+            raise
 
     # -- lifecycle -----------------------------------------------------------
 

@@ -134,6 +134,49 @@ class LedgerTest(unittest.TestCase):
         with self.assertRaises(LedgerTooNew):
             SeedCacheLedger(self.path)
 
+    def test_refusal_releases_the_file(self):
+        """A refused ledger must close its connection before raising.
+
+        Windows will not delete a file that any handle holds open, so the
+        Windows run of 2 January 2027 failed to clean up after
+        test_refuses_newer.  Linux permits the deletion, so this test does
+        not rely on it: it counts connections opened and closed instead.
+        """
+        from fox_squirrel import seed_cache_ledger as module
+        opened: list = []
+
+        class TrackingConnection(sqlite3.Connection):
+            """A connection that records whether close() was called."""
+
+            def close(self):
+                self.was_closed = True
+                super().close()
+
+        real_connect = module.sqlite3.connect
+
+        def tracking_connect(*args, **kwargs):
+            connection = real_connect(*args, factory=TrackingConnection, **kwargs)
+            connection.was_closed = False
+            opened.append(connection)
+            return connection
+
+        SeedCacheLedger(self.path).close()
+        db = sqlite3.connect(self.path)
+        db.execute("UPDATE schema_meta SET value='99' WHERE key='schema_version'")
+        db.commit()
+        db.close()
+        module.sqlite3.connect = tracking_connect
+        try:
+            with self.assertRaises(LedgerTooNew):
+                SeedCacheLedger(self.path)
+        finally:
+            module.sqlite3.connect = real_connect
+        self.assertEqual(len(opened), 1)
+        self.assertTrue(opened[0].was_closed)
+        # With the handle released the file can be renamed, which Windows
+        # forbids while any handle remains open.
+        os.replace(self.path, self.path + ".moved")
+
     def test_status_flow_and_calibration(self):
         with SeedCacheLedger(self.path) as ledger:
             ledger.plan_items([("a", "A", 100.0), ("b", "B", 200.0), ("c", "C", 10.0)], "video-max")

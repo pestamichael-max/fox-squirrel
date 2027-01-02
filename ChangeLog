@@ -1,3 +1,14 @@
+2027-01-02  Griswold & Hamilton Technologies LLC
+
+	* fox_squirrel/seed_cache_ledger.py (SeedCacheLedger.__init__):
+	Close the connection before any failure leaves the constructor,
+	LedgerTooNew included.  Windows would not delete the ledger file
+	while the leaked handle held it, so test_refuses_newer failed to
+	clean up on the first Windows run.
+	* tests/test_fox_squirrel_logic.py (test_refusal_releases_the_file):
+	New test.  Counts the connection opened and closed, since Linux
+	would permit the deletion regardless.
+
 2026-12-30  Griswold & Hamilton Technologies LLC
 
 	Fox Squirrel 1.0.1: runs and tests cleanly without the icon files.
