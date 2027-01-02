@@ -30,6 +30,24 @@ switch that is on.  An off tile is not recoloured but veiled, so that its
 picture stays legible for an operator who changes his mind.  (The bark-brown
 palette of the first draft gave way to the three looks on 30 December 2026.)
 
+**A window of its own size.**  The grid opens at most of the screen and may
+be resized from any edge, maximised, or put full screen (the button in the
+header, or F11), the tiles reflowing into however many columns the width
+allows.  It is deliberately *not* marked transient for the desk window:
+Windows gives a transient window no maximise box, which is how the first
+Windows run (2 January 2027) found the grid stuck at its opening size.
+Modality is kept by the grab alone.  In full screen, Escape leaves full
+screen rather than cancelling the run, so that the key an operator reaches
+for to get out of full screen never throws away his choices.
+
+**Running time on its own line.**  Each tile shows its running time in a
+larger, bold face at the left of the line that also holds the switch, below
+the title, rather than in the picture's corner, where it was illegible on
+more than half the pictures (the operator's report of 2 January 2027).
+
+**Scroll bar.**  A quarter larger than the theme's own, as everywhere in Fox
+Squirrel (see ``desk_colour_schemes.scrollbar_thickness``).
+
 **Gestures.**  Click a tile: toggle it.  Shift-click: carry the last-clicked
 tile's state across every tile between.  Type in the filter: narrow the grid,
 whereupon the bulk buttons act only on what is shown.  Escape cancels the
@@ -65,7 +83,8 @@ from tkinter import messagebox, ttk
 
 from . import APP_NAME
 from . import tile_geometry as geometry
-from .desk_colour_schemes import DEFAULT_SCHEME, SCHEMES, GridColours
+from .desk_colour_schemes import (DEFAULT_SCHEME, SCHEMES, GridColours,
+                                  scrollbar_thickness)
 from .disk_capacity_preflight import human_bytes
 from .thumbnail_fetcher import ThumbnailFetcher
 from .tile_selection import Selection, format_duration
@@ -86,6 +105,13 @@ DEFAULT_GRID_COLOURS = SCHEMES[DEFAULT_SCHEME].grid
 #: Characters of title shown on a tile; the band holds two lines at this width.
 TITLE_CHARS = 58
 
+#: Share of the screen's width and height the grid opens at (it may then be
+#: resized, maximised or put full screen).
+_OPENING_SHARE = 0.85
+
+#: Smallest opening size, in pixels: the size the grid always had before.
+_OPENING_FLOOR = (1100, 760)
+
 #: Most decoded pictures kept alive at once.
 _PHOTO_CAP = 400
 
@@ -96,10 +122,31 @@ _POLL_MS = 60
 _SHIFT_MASK = 0x0001
 
 
-def _fonts(windowing: str) -> tuple[tuple, tuple, tuple]:
-    """Title, small and header fonts suited to the platform."""
+def _fonts(windowing: str) -> tuple[tuple, tuple, tuple, tuple]:
+    """Title, small, header and running-time fonts suited to the platform.
+
+    The running time is a point larger than the title, and bold, because it
+    is the one figure the operator must read on every tile.
+    """
     family = {"win32": "Segoe UI", "aqua": "Helvetica Neue"}.get(windowing, "DejaVu Sans")
-    return (family, 9), (family, 8), (family, 10)
+    return (family, 9), (family, 8), (family, 10), (family, 10, "bold")
+
+
+def running_time_label(seconds: float | None) -> str:
+    """The text of a tile's running-time line: H:MM:SS or M:SS, or the words
+    "length unknown" where the listing gave no duration (a bare dash, as in
+    the selection sheet, is too easy to miss on a tile)."""
+    text = format_duration(seconds)
+    return "length unknown" if text == "-" else text
+
+
+def opening_size(screen_w: int, screen_h: int) -> tuple[int, int]:
+    """Width and height the grid opens at on a screen of the given size:
+    ``_OPENING_SHARE`` of it, never below ``_OPENING_FLOOR``, never above
+    the screen itself."""
+    w = max(_OPENING_FLOOR[0], int(screen_w * _OPENING_SHARE))
+    h = max(_OPENING_FLOOR[1], int(screen_h * _OPENING_SHARE))
+    return min(w, screen_w), min(h, screen_h)
 
 
 class CurationDialog(tk.Toplevel):
@@ -123,18 +170,27 @@ class CurationDialog(tk.Toplevel):
         self._pos_of: dict[str, int] = {}             # video_id -> drawn position
         windowing = self._windowing()
         self._stipple = "gray50" if windowing == "x11" else ""
-        self.font_title, self.font_small, self.font_header = _fonts(windowing)
+        self.font_title, self.font_small, self.font_header, self.font_time = _fonts(windowing)
+        self.full_screen = False
 
         self.title(f"{APP_NAME}: choose what to download")
         self.configure(bg=self.k.ground)
-        self.geometry("1100x760")
+        w, h = opening_size(self.winfo_screenwidth(), self.winfo_screenheight())
+        left = max(0, (self.winfo_screenwidth() - w) // 2)
+        top = max(0, (self.winfo_screenheight() - h) // 3)
+        self.geometry(f"{w}x{h}+{left}+{top}")
         self.minsize(460, 360)
+        self.resizable(True, True)
+        self._size_scroll_bar()
         self._build()
         self._wire_gestures()
-        self.transient(master.winfo_toplevel())
+        # Not transient: see "A window of its own size" in the module
+        # docstring.  Lift and focus it instead, so it opens in front.
         self.protocol("WM_DELETE_WINDOW", self._cancel)
-        self.after(_POLL_MS, self._drain_pictures)
+        self._drain_after = self.after(_POLL_MS, self._drain_pictures)
         self.after_idle(self._relayout)
+        self.lift()
+        self.focus_force()
         self.grab_set()
 
     # -- construction ------------------------------------------------------
@@ -144,6 +200,20 @@ class CurationDialog(tk.Toplevel):
             return str(self.tk.call("tk", "windowingsystem"))
         except tk.TclError:
             return "x11"
+
+    def _size_scroll_bar(self) -> None:
+        """Make the vertical scroll bar a quarter larger than the theme's.
+
+        The desk window's look already does this for every scroll bar; it is
+        repeated here so that the grid opened from the command line, where
+        no look is applied, is as easy to hit.
+        """
+        try:
+            scaling = float(self.tk.call("tk", "scaling"))
+            ttk.Style(self).configure("Vertical.TScrollbar",
+                                      arrowsize=scrollbar_thickness(scaling))
+        except tk.TclError:
+            pass  # a theme without the option keeps its own size
 
     def _build(self) -> None:
         """Header with filter and bulk buttons; the grid; the footer."""
@@ -164,6 +234,9 @@ class CurationDialog(tk.Toplevel):
             ttk.Button(controls, text=label, command=command).pack(side="left", padx=2)
         self.scope_note = tk.Label(controls, bg=self.k.ground, fg=self.k.buff, font=self.font_small)
         self.scope_note.pack(side="left", padx=10)
+        self.full_screen_button = ttk.Button(controls, text="Full screen (F11)",
+                                             command=self._toggle_full_screen)
+        self.full_screen_button.pack(side="right", padx=2)
 
         body = tk.Frame(self, bg=self.k.ground)
         body.pack(side="top", fill="both", expand=True)
@@ -190,7 +263,8 @@ class CurationDialog(tk.Toplevel):
         self.canvas.bind("<Button-5>", lambda e: self.canvas.yview_scroll(3, "units"))
         self.bind("<MouseWheel>", self._on_wheel)   # on the dialog: wheel works anywhere
         self.filter_var.trace_add("write", lambda *_: self._on_filter())
-        self.bind("<Escape>", lambda e: self._cancel())
+        self.bind("<Escape>", lambda e: self._on_escape())
+        self.bind("<F11>", lambda e: self._toggle_full_screen())
         self.bind("<Control-Return>", lambda e: self._confirm())
         self.bind("<Control-f>", lambda e: self.filter_entry.focus_set())
 
@@ -252,13 +326,16 @@ class CurationDialog(tk.Toplevel):
         else:
             ids["pic"] = c.create_rectangle(x, y, x + m.thumb_w, y + m.thumb_h,
                                             fill=self.k.dead if tile.dead else self.k.veil, outline="")
-        ids["dur"] = c.create_text(x + m.thumb_w - 5, y + m.thumb_h - 4, anchor="se",
-                                   text=format_duration(tile.duration_s),
-                                   fill=self.k.cream, font=self.font_small)
         title = tile.title if len(tile.title) <= TITLE_CHARS else tile.title[:TITLE_CHARS - 1] + "…"
+        # The title now has the band's full width: the switch moved down to
+        # the time-and-switch line beneath it.
         ids["title"] = c.create_text(x + 6, y + m.thumb_h + 5, anchor="nw", text=title,
-                                     width=m.tile_w - m.switch_w - 16,
+                                     width=m.tile_w - 12,
                                      fill=self.k.cream, font=self.font_title)
+        tx, ty = geometry.time_anchor(position, self._cols, m)
+        ids["dur"] = c.create_text(tx, ty, anchor="w",
+                                   text=running_time_label(tile.duration_s),
+                                   fill=self.k.cream, font=self.font_time)
         ids["veil"] = c.create_rectangle(x, y, x + m.tile_w, y + m.tile_h, fill=self.k.veil,
                                          outline="", stipple=self._stipple, state="hidden")
         x0, y0, x1, y1 = geometry.switch_box(position, self._cols, m)
@@ -298,7 +375,9 @@ class CurationDialog(tk.Toplevel):
             c.itemconfigure(ids["veil"], state="hidden" if tile.on else "normal")
             c.itemconfigure(ids["bg"], outline="" if tile.on else self.k.knob_off, width=3)
             c.itemconfigure(ids["title"], fill=self.k.cream if tile.on else self.k.buff)
+            c.itemconfigure(ids["dur"], fill=self.k.cream if tile.on else self.k.buff)
             c.tag_raise(ids["title"])
+            c.tag_raise(ids["dur"])
         c.tag_raise(f"sw{position}")
         c.tag_raise(ids["knob"])
 
@@ -321,6 +400,27 @@ class CurationDialog(tk.Toplevel):
         shown = len(self._order)
         self.scope_note.configure(text="" if shown == s.total else f"buttons act on the {shown} shown")
         self.go.configure(text=f"Download {s.retained} items")
+
+    # -- window size ---------------------------------------------------------
+
+    def _toggle_full_screen(self) -> None:
+        """Enter or leave full screen; the tiles reflow either way, because
+        the canvas's <Configure> event calls ``_relayout``."""
+        self.full_screen = not self.full_screen
+        try:
+            self.attributes("-fullscreen", self.full_screen)
+        except tk.TclError:          # a window manager without the hint
+            self.full_screen = False
+        self.full_screen_button.configure(
+            text="Leave full screen (F11)" if self.full_screen else "Full screen (F11)")
+
+    def _on_escape(self) -> None:
+        """Escape leaves full screen if the grid is in it; otherwise it
+        cancels the run, as it always has."""
+        if self.full_screen:
+            self._toggle_full_screen()
+        else:
+            self._cancel()
 
     # -- pictures ------------------------------------------------------------
 
@@ -346,7 +446,7 @@ class CurationDialog(tk.Toplevel):
             vid, _ = self._photos.popitem(last=False)
             self.fetcher.forget(vid)
         if self.winfo_exists():
-            self.after(_POLL_MS, self._drain_pictures)
+            self._drain_after = self.after(_POLL_MS, self._drain_pictures)
 
     def _place_photo(self, position: int, photo: object) -> None:
         """Swap a tile's placeholder for its picture, beneath the veil."""
@@ -405,6 +505,13 @@ class CurationDialog(tk.Toplevel):
         self._close()
 
     def _close(self) -> None:
+        # Cancel the pending picture poll first: once the dialog is destroyed
+        # its Tcl command is gone, and a poll still queued would print an
+        # "invalid command name" error to the console.
+        try:
+            self.after_cancel(self._drain_after)
+        except (tk.TclError, ValueError):
+            pass
         self.fetcher.stop()
         self.grab_release()
         self.destroy()

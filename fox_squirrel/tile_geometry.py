@@ -14,8 +14,13 @@ display, and because it is exactly the arithmetic most prone to an off-by-one
 that would toggle the tile *beside* the one clicked.  Coordinates are canvas
 coordinates (scroll-adjusted), in pixels, origin top left.
 
-A tile is a 16:9 picture over a two-line title band; the switch sits at the
-band's right end.  A click anywhere on the tile toggles it, because a target
+A tile is a 16:9 picture over a band of three lines: two of title, then a
+line holding the running time at its left and the switch at its right.  (Until
+2 January 2027 the running time was printed in the picture's corner and the
+switch sat halfway down a two-line band; the operator found the corner figure
+illegible on more than half the pictures, and a DJ must know at a glance
+whether an item is a five-minute track or an hour-long set, so the time was
+given a line of its own outside the picture.)  A click anywhere on the tile toggles it, because a target
 the size of a whole tile is what makes three hundred decisions bearable.
 
 ``visible_positions`` treats the viewport as the half-open band
@@ -42,7 +47,8 @@ class Metrics:
 
     thumb_w: int = 192
     thumb_h: int = 108          # 16:9
-    band_h: int = 46            # title band beneath the picture
+    band_h: int = 66            # two title lines, then the time-and-switch line
+    time_line_h: int = 22       # height of that last line
     gap: int = 12
     margin: int = 12
     switch_w: int = 34
@@ -110,10 +116,27 @@ def hit(x: float, y: float, count: int, cols: int, m: Metrics) -> int | None:
     return position if position < count else None
 
 
+def time_line_top(position: int, cols: int, m: Metrics) -> int:
+    """Canvas y of the top of a tile's time-and-switch line."""
+    _, y = tile_origin(position, cols, m)
+    return y + m.thumb_h + m.band_h - m.time_line_h
+
+
 def switch_box(position: int, cols: int, m: Metrics) -> tuple[int, int, int, int]:
-    """Bounding box ``(x0, y0, x1, y1)`` of the switch on a tile."""
-    x, y = tile_origin(position, cols, m)
+    """Bounding box ``(x0, y0, x1, y1)`` of the switch on a tile.
+
+    It sits at the right end of the time-and-switch line, centred in its
+    height, so that the running time and the verdict read on one line.
+    """
+    x, _ = tile_origin(position, cols, m)
     x1 = x + m.tile_w - 6
     x0 = x1 - m.switch_w
-    y0 = y + m.thumb_h + (m.band_h - m.switch_h) // 2
+    y0 = time_line_top(position, cols, m) + (m.time_line_h - m.switch_h) // 2
     return x0, y0, x1, y0 + m.switch_h
+
+
+def time_anchor(position: int, cols: int, m: Metrics) -> tuple[int, int]:
+    """West anchor ``(x, y)`` of a tile's running-time text: the left end of
+    the time-and-switch line, vertically centred."""
+    x, _ = tile_origin(position, cols, m)
+    return x + 6, time_line_top(position, cols, m) + m.time_line_h // 2

@@ -1,5 +1,19 @@
 2027-01-02  Griswold & Hamilton Technologies LLC
 
+	* fox_squirrel/curation_grid.py (CurationDialog): Opens at most of
+	the screen, may be resized, maximised or put full screen (button or
+	F11), tiles reflowing.  No longer transient, since Windows gives a
+	transient window no maximise box.  Escape leaves full screen before
+	it cancels anything.  Scroll bar a quarter larger.
+	(CurationDialog._draw_tile): Running time on its own line below the
+	title, larger and bold, in place of the picture's corner.
+	(running_time_label, opening_size): New functions.
+	(CurationDialog._close): Cancel the pending picture poll.
+	* fox_squirrel/tile_geometry.py (Metrics.band_h): Three lines.
+	(Metrics.time_line_h, time_line_top, time_anchor): New.
+	(switch_box): On the running-time line.
+	* tests/test_fox_squirrel_grid_window.py: New file.
+
 	* fox_squirrel/desk_colour_schemes.py (SCROLLBAR_GROWTH)
 	(CLAM_ARROWSIZE, scrollbar_thickness, use_themed_scrollbar): New.
 	Scroll bars and their arrow buttons a quarter larger than the
