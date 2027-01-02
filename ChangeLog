@@ -1,5 +1,14 @@
 2027-01-02  Griswold & Hamilton Technologies LLC
 
+	* fox_squirrel/desk_colour_schemes.py (SCROLLBAR_GROWTH)
+	(CLAM_ARROWSIZE, scrollbar_thickness, use_themed_scrollbar): New.
+	Scroll bars and their arrow buttons a quarter larger than the
+	theme's own, scaled up further on high-density screens; a text
+	box's classic scroll bar swapped for a themed one.
+	(apply_scheme): Size both scroll-bar styles.
+	* fox_squirrel/desk_window.py (DeskWindow._build): The playlists and
+	log boxes wear the larger themed scroll bar.
+
 	* fox_squirrel/seed_cache_ledger.py (SeedCacheLedger.__init__):
 	Close the connection before any failure leaves the constructor,
 	LedgerTooNew included.  Windows would not delete the ledger file

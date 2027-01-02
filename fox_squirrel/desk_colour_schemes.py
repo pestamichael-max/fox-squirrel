@@ -38,6 +38,19 @@ honours them on every platform.  The cost is a less native outline to
 buttons; the gain is that dark and developer actually look dark and
 developer.
 
+**Scrollbars a quarter larger.**  The operator asked on 2 January 2027
+for the scroll bars and their arrow buttons to be about 25 per cent larger,
+since the little arrows were easy to miss with a mouse and a miss landed on
+the trough, which jumps a whole page.  On ``clam`` a scroll bar's thickness
+and its arrow buttons are both set by the one ``arrowsize`` option (14
+pixels by default, measured under Tk 8.6), so ``scrollbar_thickness``
+returns 1.25 times that, further multiplied for a screen whose Tk scaling
+exceeds the 96-dot baseline, because ``arrowsize`` is counted in raw pixels
+and would otherwise shrink on a high-density screen.  Plain Tk text
+boxes (``ScrolledText``) carry the classic, unthemed scroll bar, which
+ignores the style; ``use_themed_scrollbar`` swaps it for a themed one so
+that every scroll bar in Fox Squirrel is the same, larger, size.
+
 **Contrast.**  Ink on ground in every scheme exceeds the WCAG 2.x 4.5:1
 contrast ratio for body text; the accent on its ground exceeds 3:1, the
 ratio for large text and interface components (checked by the test suite).
@@ -50,6 +63,11 @@ Sources
     (contrast minimum) and 1.4.11 (non-text contrast), and the relative
     luminance formula they define.
   * The operator's three icons, ``fox_squirrel/artwork``.
+  * Tk 8.6 ``tk scaling`` manual: pixels per typographic point, 96/72 at
+    the 96-dot baseline; and the ``clam`` theme's scrollbar elements, whose
+    ``arrowsize`` defaults to 14.
+  * Python ``tkinter.scrolledtext``: a ``ScrolledText`` keeps its frame and
+    classic scroll bar as the attributes ``frame`` and ``vbar``.
 """
 
 from __future__ import annotations
@@ -57,6 +75,48 @@ from __future__ import annotations
 import tkinter as tk
 from dataclasses import dataclass
 from tkinter import ttk
+
+
+#: How much larger than the theme's own the scroll bars are drawn.
+SCROLLBAR_GROWTH = 1.25
+
+#: The ``clam`` theme's own ``arrowsize``, in pixels, at the 96-dot baseline.
+CLAM_ARROWSIZE = 14
+
+#: Tk's pixels per point at the 96-dot baseline.
+_BASELINE_SCALING = 96 / 72
+
+
+def scrollbar_thickness(tk_scaling: float) -> int:
+    """Scroll-bar thickness, in pixels, for a screen of ``tk_scaling``.
+
+    The theme's 14 pixels, grown by ``SCROLLBAR_GROWTH``, then multiplied by
+    the screen's density relative to 96 dots per inch (never reduced below
+    the baseline: a low-density screen keeps the full size).
+    """
+    density = max(1.0, tk_scaling / _BASELINE_SCALING)
+    return int(round(CLAM_ARROWSIZE * SCROLLBAR_GROWTH * density))
+
+
+def use_themed_scrollbar(scrolled: tk.Text) -> ttk.Scrollbar:
+    """Swap a ``ScrolledText``'s classic scroll bar for a themed one.
+
+    The classic bar ignores ttk styles, so neither the look's colours nor the
+    larger size would reach it.  The replacement is packed where the old bar
+    was (right of the text, filling the height) and wired to the text both
+    ways; the old bar is forgotten, not destroyed, because ``ScrolledText``
+    keeps a reference to it.
+    """
+    bar = ttk.Scrollbar(scrolled.frame, orient="vertical", command=scrolled.yview)
+    scrolled.vbar.pack_forget()
+    # ``before`` must name the text widget itself.  ScrolledText's own
+    # __str__ answers with its frame's path, so the text's real path (_w)
+    # is given instead; without it the new bar would be packed after the
+    # expanding text and squeezed to nothing.
+    bar.pack(side="right", fill="y", before=scrolled._w)
+    scrolled.configure(yscrollcommand=bar.set)
+    scrolled.vbar = bar          # later code that reaches for .vbar finds this one
+    return bar
 
 
 @dataclass(frozen=True)
@@ -189,8 +249,13 @@ def apply_scheme(root: tk.Misc, scheme: ColourScheme) -> None:
               foreground=[("readonly", s.field_ink)])
     style.configure("Horizontal.TProgressbar", background=s.accent,
                     troughcolor=s.panel, bordercolor=s.border)
-    style.configure("Vertical.TScrollbar", background=s.panel, troughcolor=s.ground,
-                    bordercolor=s.border, arrowcolor=s.ink)
+    # Thickness and arrow buttons a quarter larger than clam's own (see the
+    # module docstring); computed from the constant each time, so applying a
+    # look twice never compounds the growth.
+    thickness = scrollbar_thickness(float(root.tk.call("tk", "scaling")))
+    for name in ("Vertical.TScrollbar", "Horizontal.TScrollbar"):
+        style.configure(name, background=s.panel, troughcolor=s.ground,
+                        bordercolor=s.border, arrowcolor=s.ink, arrowsize=thickness)
     root.option_add("*TCombobox*Listbox.background", s.field)
     root.option_add("*TCombobox*Listbox.foreground", s.field_ink)
     root.option_add("*TCombobox*Listbox.selectBackground", s.accent)

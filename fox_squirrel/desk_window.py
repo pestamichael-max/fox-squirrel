@@ -50,6 +50,11 @@ window opens; each change of look sets that look's icon on the window and on
 every window opened later, the grid included, and the grid wears the look's
 colours too.  See ``window_icon_artwork``.
 
+**Scroll bars.**  Both text boxes (the playlists and the log) wear a themed
+scroll bar a quarter larger than the theme's own, in place of the classic
+one ``ScrolledText`` supplies (the operator's request of 2 January 2027;
+see ``desk_colour_schemes.use_themed_scrollbar``).
+
 **Closing mid-run** asks first, then sets the cancel flag and waits briefly
 for the worker to settle, so that the ledger and report are written.
 
@@ -70,7 +75,8 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext, ttk
 
 from . import APP_NAME, APP_VERSION
-from .desk_colour_schemes import apply_scheme, colour_text_box, scheme_for
+from .desk_colour_schemes import (apply_scheme, colour_text_box, scheme_for,
+                                  use_themed_scrollbar)
 from .harvest_settings import HarvestSettings
 from .playlist_roster import EXAMPLE_ROSTER, parse_roster, read_roster_file
 from .window_icon_artwork import apply_window_icon, claim_taskbar_identity
@@ -158,6 +164,7 @@ class DeskWindow:
         self.roster_button = ttk.Button(label_row, text="Load roster file...",
                                         command=self._load_roster)
         self.urls = scrolledtext.ScrolledText(frame, height=6, font=("Consolas", 9), undo=True)
+        use_themed_scrollbar(self.urls)    # the larger, themed bar
         self.urls.grid(row=2, column=0, sticky="nsew", pady=(4, 10))
 
         # Rows 3-4: folder.
@@ -220,6 +227,7 @@ class DeskWindow:
         # expanding after a run shows everything that happened.
         self.log_box = scrolledtext.ScrolledText(frame, height=14, state="disabled",
                                                  font=("Consolas", 9))
+        use_themed_scrollbar(self.log_box)
 
     # -- the three looks --------------------------------------------------
 
