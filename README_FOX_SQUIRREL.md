@@ -1,7 +1,7 @@
 # Fox Squirrel
 
-> **Alpha.** Fox Squirrel 1.0.1 passes its automated tests but has not yet been
-> run against live YouTube or on Windows by its makers. Expect rough edges, keep
+> **Alpha.** Fox Squirrel 1.5.2 passes its automated tests and has listed live
+> playlists on Windows, but has not yet finished a full download run. Expect rough edges, keep
 > a backup of any folder you point it at, and please report what breaks.
 
 *Gather many YouTube playlists into one folder of maximum-quality video, and choose

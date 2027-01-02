@@ -1,6 +1,6 @@
-# Fox Squirrel 1.0.1 — minimum design specification
+# Fox Squirrel 1.5.2 — minimum design specification
 
-GH-FOXSQUIRREL-001 · Griswold & Hamilton Technologies LLC · 30 December 2026
+GH-FOXSQUIRREL-001 · Griswold & Hamilton Technologies LLC · 30 December 2026, revised 2 January 2027 for 1.5.2
 
 ## 1. Purpose
 
@@ -29,6 +29,12 @@ Gathered from the operator's own statements across the project's history.
 | R13 | One merged build: Club Ripper v6 with Nutcracker 7.1.0, everything at once | 2026-12-29 |
 | R14 | Distinctive, project-specific file names; no generic names | 2026-12-29 |
 | R15 | Public, Apache-2.0, under the name Fox Squirrel | 2026-12-29 |
+| R16 | The grid can be resized, maximised and put full screen | 2027-01-02 |
+| R17 | Running time legible, on its own line by the title, not in the picture | 2027-01-02 |
+| R18 | Pre-download "possibly the same" flag for look-alike items; flag only, never drops anything | 2027-01-02 |
+| R19 | Scroll bars and their arrow buttons about 25 % larger | 2027-01-02 |
+| R20 | Experimental, plainly labelled button that pre-selects what looks like music, to be checked | 2027-01-02 |
+| R21 | The test suite passes on Windows (ledger released when a too-new one is refused) | 2027-01-02 |
 
 ## 3. Architecture
 
@@ -36,7 +42,8 @@ Gathered from the operator's own statements across the project's history.
 desk_window ─┐                      ┌─ environment_preflight ─ extractor_seam ─ yt-dlp
              ├─ harvest_runner ─────┼─ harvest_planner ─ completeness_gate
 command_line_┘   (phases 0–4)       ├─ curation_bridge ─ tile_selection
-  shell                             │        └─ curation_grid ─ tile_geometry, thumbnail_fetcher
+  shell                             │        └─ curation_grid ─ tile_geometry, thumbnail_fetcher,
+                                    │                           lookalike_tile_pairs, song_likeness_guess
                                     ├─ disk_capacity_preflight
                                     ├─ harvest_executor ─ extractor_seam
                                     ├─ harvest_report
@@ -56,6 +63,9 @@ Every module states its purpose, design and sources in its own docstring.
 | Gate scope | Per playlist | Aggregate, which hides one short playlist among healthy ones |
 | A short playlist | Quarantine; others proceed (`--strict` aborts) | Abort all, as v6 did |
 | Authority on prior work | SQLite ledger; archive file regenerated for interoperability | Archive file alone |
+| Look-alike judgement (1.5.2) | Tidied title and running time find pairs; a margin-cropped picture hash grades them (operator's choice, 2027-01-02) | Title and time alone (grades nothing); pictures alone (needs every thumbnail fetched first) |
+| Song guess (1.5.2) | Title words and running time; songs on, talk off, unsure untouched (operator's choice, 2027-01-02) | Adding the uploader's name (needs the planner and ledger to keep it) |
+| Grid window (1.5.2) | Not transient; resizable, maximisable, full screen by button or F11; Escape leaves full screen first | Transient dialog, which Windows gives no maximise box |
 | Old folders | Read Club Ripper and Magpie files in place | Rename them (7.1.0's plan), which the no-retroactive-renaming rule forbids |
 | Disk estimate | Duration × median measured rate; peak, not sum | Per-video full extraction (500 round trips, bot checks) |
 | Grid at scale | Windowed drawing, 400-picture cache | Draw every tile (7.1.0), which stalls at 3,000 |
@@ -73,6 +83,12 @@ its own number.
 | **R**, release | A main-line release | 1.x.x to 2.x.x |
 | **n**, new | New functionality, a sub-release, or an emergency patch | 1.23.78 to 1.24.78 |
 | **P**, patch | A fix for something broken or an odd inconsistency | 1.23.78 to 1.23.79 |
+
+**1.5.2 (2 January 2027).** This release carries one breakage fix and five new
+features over 1.0.1. How to number a release with both kinds of change was not
+settled by the table, so the operator chose for this release: the middle number
+raised once for each of the five features, the last once for the fix (1.0.1 to
+1.5.2). This records that one choice; it is not yet a general rule.
 
 The middle and last numbers are **two independent counters**: raising one never
 resets the other (for example, 1.23.78 becomes 1.26.78
@@ -157,6 +173,33 @@ itself into the developer look when the options are opened:
   operator's light-by-default rule; remembering the unfolded state, set aside so the
   simple face is always the one first met.
 
+## 5c. The grid after the first Windows run (1.5.2)
+
+From the operator's first real run on Windows, 2 January 2027:
+
+* **Window.** Opens at 85 % of the screen (never below 1100 × 760), resizes from
+  any edge, maximises, and goes full screen by a button on the summary line or F11;
+  tiles reflow. Escape leaves full screen before it cancels a run.
+* **Running time.** Bold, one point larger than the title, on its own line below
+  the title at the left of the switch; "length unknown" where the listing gave none.
+* **Scroll bars.** 14 px on `clam` grown by 1.25 to 18 px, further scaled on
+  high-density screens; the desk window's text boxes wear the same themed bar.
+* **Look-alike flag** (`lookalike_tile_pairs`). Pairs by tidied title (noise words
+  like "official video" removed; a bracket that names a different recording, such
+  as "Extended Mix", kept) and running time within 10 s or 2 %; graded by a 64-bit
+  difference hash of each picture with 12 % cut from every edge, so a corner logo
+  does not count: 12 bits or fewer "likely", 28 or more "art differs", else "check".
+  Only the paired tiles' pictures are fetched for this. A blue badge on each paired
+  tile names both playlist numbers ("#12 ≈ #214: check"); a Look-alikes button sets
+  each group side by side, the bulk buttons then acting on those tiles only.
+  Nothing is switched off.
+* **Guess songs (experimental)** (`song_likeness_guess`). Music words +2 each, the
+  "Artist - Title" dash +1, talk words −4 each, 1:30 to 12:00 +1, under a minute −1;
+  2 or more is a song (switched on), below 0 is talk (switched off), anything else
+  is left as it was. A footer line states the counts and asks for a check.
+* The badge is blue and the "on" switch orange, a pair distinguishable in every
+  common colour-vision deficiency, and the badge always carries words.
+
 ## 6. Data
 
 The ledger (`foxsquirrel-ledger.sqlite3`, STRICT tables, WAL): `schema_meta`,
@@ -172,7 +215,7 @@ for each, and is written on every exit path.
 
 ## 8. Verification
 
-* 44 automated tests (`tests/`), against a stand-in yt-dlp: gate arithmetic,
+* 71 automated tests in 1.5.2 (44 in 1.0.0) (`tests/`), against a stand-in yt-dlp: gate arithmetic,
   roster, ledger and change log, capacity, selection and sheet, geometry, cookie
   options, folder scan, acoustic matching, and whole runs (shared items, second run,
   quarantine, strict, remedial pass, Club Ripper folder, remembered strikes, cancel
@@ -182,6 +225,17 @@ for each, and is written on every exit path.
   3,001-tile grid held 270 canvas items; a full run through the window with one
   tile struck downloaded the other five. The three looks were captured from the
   same virtual display, and a test unfolds, folds and reopens the window.
+* 1.5.2's additions are tested: the ledger releases its file when it refuses a
+  too-new ledger (a test counts the connection closed); the grid is resizable, not
+  transient, enters and leaves full screen, and draws each running time below the
+  picture; scroll bars measure 18 px; look-alike pairing, grading (corner logo
+  ignored) and the side-by-side view; the song guess's verdicts and the button's
+  effect. The window tests ran under a virtual display on Linux with Tk 8.6 and
+  without Pillow (so no pictures were drawn); the picture-hash tests ran separately
+  with Pillow. Pairing a synthetic playlist of 3,000 took about 0.16 s.
+* 1.5.2 was built from a local history that lacked the public 1.0.1 changes (icons
+  left out of the public tree, the icon tests skipping without them). Its six commits
+  were replayed onto `v1.0.1`, and the tests were run again on the result.
 * Not yet verified: a live run against YouTube (the build machine cannot reach it),
   thumbnails loading (same reason), and the window on Windows. The first run on
   Windows is the live test.
@@ -197,3 +251,5 @@ for each, and is written on every exit path.
   installer will come from that shared wizard, built later as its own work; no
   Fox Squirrel-only installer is planned.
 * GitHub publication goes through a privacy scan of files and history.
+* The look-alike thresholds and the song-guess word lists and weights are first
+  settings, to be tuned after use on real playlists.

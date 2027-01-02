@@ -1,5 +1,17 @@
 2027-01-02  Griswold & Hamilton Technologies LLC
 
+	Fox Squirrel 1.5.2.  One breakage fix and five new features over
+	1.0.1, numbered by the operator's choice for this release.  Built on a
+	local history and replayed onto the published 1.0.1.
+
+	* fox_squirrel/__init__.py (APP_VERSION): 1.5.2.
+	* FOX_SQUIRREL_DESIGN_SPEC.md: Requirements R16 to R21; the two new
+	modules; decisions; this release's numbering; new section 5c;
+	verification and open items.
+	* README_FOX_SQUIRREL.md: Alpha notice names 1.5.2.
+
+2027-01-02  Griswold & Hamilton Technologies LLC
+
 	* fox_squirrel/song_likeness_guess.py: New file.  EXPERIMENTAL.
 	Guesses from title and running time alone whether an item is music,
 	talk, or unsure.
