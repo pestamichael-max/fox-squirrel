@@ -45,6 +45,19 @@ larger, bold face at the left of the line that also holds the switch, below
 the title, rather than in the picture's corner, where it was illegible on
 more than half the pictures (the operator's report of 2 January 2027).
 
+**Look-alike flags.**  On opening, ``lookalike_tile_pairs.find_pairs``
+pairs items that are probably one recording uploaded twice, by tidied title
+and running time.  Each tile in a pair carries a blue badge across the top of
+its picture, "#12 ≈ #214: check", giving its own playlist number and its
+partner's and saying how sure the flag is; the pictures of the paired tiles
+alone are fetched in the background and fingerprinted, and each arriving
+fingerprint re-grades its pairs ("likely", "check", "art differs").  The
+header's "Look-alikes" button sets each group side by side, with the bulk
+buttons then acting on those tiles only, as beneath a filter; pressing it
+again shows everything.  The flag never switches anything: the operator
+decides.  The badge is blue, never the orange that means "switch on", and
+always carries words, so it reads the same to every kind of colour vision.
+
 **Scroll bar.**  A quarter larger than the theme's own, as everywhere in Fox
 Squirrel (see ``desk_colour_schemes.scrollbar_thickness``).
 
@@ -82,6 +95,7 @@ from collections import OrderedDict
 from tkinter import messagebox, ttk
 
 from . import APP_NAME
+from . import lookalike_tile_pairs as lookalikes
 from . import tile_geometry as geometry
 from .desk_colour_schemes import (DEFAULT_SCHEME, SCHEMES, GridColours,
                                   scrollbar_thickness)
@@ -112,6 +126,14 @@ _OPENING_SHARE = 0.85
 #: Smallest opening size, in pixels: the size the grid always had before.
 _OPENING_FLOOR = (1100, 760)
 
+#: Workers fetching the paired tiles' pictures for fingerprinting; fewer than
+#: the display's six, so that what is on screen is never starved.
+_FINGERPRINT_WORKERS = 3
+
+#: A tile with several look-alikes wears the surest grade among its pairs.
+_GRADE_RANK = {lookalikes.GRADE_LIKELY: 0, lookalikes.GRADE_CHECK: 1,
+               lookalikes.GRADE_DIFFER: 2}
+
 #: Most decoded pictures kept alive at once.
 _PHOTO_CAP = 400
 
@@ -138,6 +160,16 @@ def running_time_label(seconds: float | None) -> str:
     the selection sheet, is too easy to miss on a tile)."""
     text = format_duration(seconds)
     return "length unknown" if text == "-" else text
+
+
+def badge_text(own_number: int, partner_numbers: list[int], grade: str) -> str:
+    """The words on a look-alike badge: this tile's playlist number, its
+    first partner's, how many more partners there are, and the grade.  E.g.
+    "#12 ≈ #214: likely", "#12 ≈ #214 +1: check".  Both numbers are given
+    because the grid shows no numbers elsewhere: each of the pair then names
+    the other, and the two can be matched at a glance."""
+    more = f" +{len(partner_numbers) - 1}" if len(partner_numbers) > 1 else ""
+    return f"#{own_number} \u2248 #{partner_numbers[0]}{more}: {grade}"
 
 
 def opening_size(screen_w: int, screen_h: int) -> tuple[int, int]:
@@ -171,7 +203,9 @@ class CurationDialog(tk.Toplevel):
         windowing = self._windowing()
         self._stipple = "gray50" if windowing == "x11" else ""
         self.font_title, self.font_small, self.font_header, self.font_time = _fonts(windowing)
+        self.font_badge = (self.font_small[0], 8, "bold")
         self.full_screen = False
+        self._setup_lookalikes()
 
         self.title(f"{APP_NAME}: choose what to download")
         self.configure(bg=self.k.ground)
@@ -190,7 +224,10 @@ class CurationDialog(tk.Toplevel):
         self._drain_after = self.after(_POLL_MS, self._drain_pictures)
         self.after_idle(self._relayout)
         self.lift()
-        self.focus_force()
+        # Focus is taken once the window is on screen, not here: "focus
+        # -force" on a toplevel not yet mapped crashed Tk 8.6 under X11 in
+        # this suite's virtual display, and is pointless before mapping.
+        self.bind("<Map>", self._take_focus_once, add="+")
         self.grab_set()
 
     # -- construction ------------------------------------------------------
@@ -200,6 +237,65 @@ class CurationDialog(tk.Toplevel):
             return str(self.tk.call("tk", "windowingsystem"))
         except tk.TclError:
             return "x11"
+
+    def _setup_lookalikes(self) -> None:
+        """Find the look-alike pairs and start fingerprinting their pictures.
+
+        Pairs are found once, from the whole playlist, so a later text filter
+        never hides a tile's partner from the reckoning.
+        """
+        tiles = self.selection.tiles
+        self.pairs = lookalikes.find_pairs(tiles)
+        self._partners = lookalikes.partners_of(self.pairs)
+        self._grades = {(p.first, p.second): lookalikes.GRADE_CHECK for p in self.pairs}
+        self._fingerprints: dict[str, int] = {}
+        self.lookalike_view = False
+        self.print_fetcher = None
+        if self.pairs:
+            # Same picture size as the display, so both share one disk cache:
+            # a picture fetched here is instant when its tile scrolls in.
+            self.print_fetcher = ThumbnailFetcher((self.m.thumb_w, self.m.thumb_h),
+                                                  workers=_FINGERPRINT_WORKERS)
+            self.print_fetcher.request([tiles[i].video_id for i in sorted(self._partners)])
+
+    def _tile_grade(self, index: int) -> str:
+        """The surest grade among the pairs tile ``index`` belongs to."""
+        grades = [self._grades[(min(index, j), max(index, j))] for j in self._partners[index]]
+        return min(grades, key=_GRADE_RANK.__getitem__)
+
+    def _take_fingerprint(self, video_id: str, image: object) -> None:
+        """Fingerprint a delivered picture of a paired tile and re-grade its
+        pairs, repainting any of their badges now drawn."""
+        index = self.selection.position(video_id)
+        if index is None or index not in self._partners or video_id in self._fingerprints:
+            return
+        try:
+            self._fingerprints[video_id] = lookalikes.picture_fingerprint(image)
+        except Exception:  # noqa: BLE001 -- an odd picture only leaves "check"
+            return
+        tiles = self.selection.tiles
+        touched = {index}
+        for j in self._partners[index]:
+            key = (min(index, j), max(index, j))
+            self._grades[key] = lookalikes.grade(
+                self._fingerprints.get(tiles[key[0]].video_id),
+                self._fingerprints.get(tiles[key[1]].video_id))
+            touched.add(j)
+        for i in touched:
+            position = self._pos_of.get(tiles[i].video_id)
+            if position is not None and position in self._items:
+                self._draw_badge(position, i)
+
+    def _take_focus_once(self, event: tk.Event) -> None:
+        """On the grid's first mapping, bring it to the front with focus."""
+        if event.widget is not self:     # <Map> also arrives from children
+            return
+        self.unbind("<Map>")
+        try:
+            self.lift()
+            self.focus_force()
+        except tk.TclError:
+            pass   # a window manager that refuses focus leaves it where it is
 
     def _size_scroll_bar(self) -> None:
         """Make the vertical scroll bar a quarter larger than the theme's.
@@ -234,6 +330,10 @@ class CurationDialog(tk.Toplevel):
             ttk.Button(controls, text=label, command=command).pack(side="left", padx=2)
         self.scope_note = tk.Label(controls, bg=self.k.ground, fg=self.k.buff, font=self.font_small)
         self.scope_note.pack(side="left", padx=10)
+        self.lookalike_button = ttk.Button(controls, command=self._toggle_lookalike_view)
+        if self.pairs:
+            self.lookalike_button.configure(text=f"Look-alikes ({len(self.pairs)})")
+            self.lookalike_button.pack(side="left", padx=(10, 2))
         self.full_screen_button = ttk.Button(controls, text="Full screen (F11)",
                                              command=self._toggle_full_screen)
         self.full_screen_button.pack(side="right", padx=2)
@@ -300,6 +400,7 @@ class CurationDialog(tk.Toplevel):
             for item in self._items.pop(position).values():
                 self.canvas.delete(item)
             self.canvas.delete(f"sw{position}")
+            self.canvas.delete(f"la{position}")
         self._pos_of = {self.selection.tiles[self._order[p]].video_id: p for p in self._items}
         for position in window:
             if position not in self._items:
@@ -347,7 +448,24 @@ class CurationDialog(tk.Toplevel):
         ids["knob"] = c.create_oval(0, 0, 0, 0, fill=self.k.knob, outline="")
         self._items[position] = ids
         self._pos_of[tile.video_id] = position
+        if index in self._partners:
+            self._draw_badge(position, index)
         self._paint(position)
+
+    def _draw_badge(self, position: int, index: int) -> None:
+        """Draw (or redraw) the look-alike badge across the top of a tile's
+        picture: a blue band with its words, tagged ``la<position>``."""
+        c, m = self.canvas, self.m
+        c.delete(f"la{position}")
+        x, y = geometry.tile_origin(position, self._cols, m)
+        numbers = [j + 1 for j in sorted(self._partners[index])]   # playlist numbers
+        tag = f"la{position}"
+        c.create_rectangle(x, y, x + m.tile_w, y + 18, fill=self.k.flag, outline="",
+                           tags=(tag,))
+        c.create_text(x + 6, y + 9, anchor="w",
+                      text=badge_text(index + 1, numbers, self._tile_grade(index)),
+                      fill=self.k.flag_ink, font=self.font_badge, tags=(tag,))
+        c.tag_raise(tag)
 
     def _paint(self, position: int) -> None:
         """Bring one drawn tile's colours and switch into line with its state."""
@@ -378,6 +496,7 @@ class CurationDialog(tk.Toplevel):
             c.itemconfigure(ids["dur"], fill=self.k.cream if tile.on else self.k.buff)
             c.tag_raise(ids["title"])
             c.tag_raise(ids["dur"])
+        c.tag_raise(f"la{position}")
         c.tag_raise(f"sw{position}")
         c.tag_raise(ids["knob"])
 
@@ -396,6 +515,8 @@ class CurationDialog(tk.Toplevel):
             parts.append(f"{s.unknown_duration} of unknown length")
         if s.dead:
             parts.append(f"{s.dead} private or deleted")
+        if self.pairs:
+            parts.append(f"{len(self.pairs)} look-alike pair{'s' if len(self.pairs) != 1 else ''} to check")
         self.header.configure(text=",  ".join(parts))
         shown = len(self._order)
         self.scope_note.configure(text="" if shown == s.total else f"buttons act on the {shown} shown")
@@ -435,6 +556,7 @@ class CurationDialog(tk.Toplevel):
                 vid, image = self.fetcher.results.get_nowait()
                 if image is None or ImageTk is None:
                     continue
+                self._take_fingerprint(vid, image)   # free, if the tile is paired
                 self._photos[vid] = ImageTk.PhotoImage(image, master=self)
                 self._photos.move_to_end(vid)
                 position = self._pos_of.get(vid)
@@ -442,6 +564,14 @@ class CurationDialog(tk.Toplevel):
                     self._place_photo(position, self._photos[vid])
         except queue.Empty:
             pass
+        if self.print_fetcher is not None:
+            try:
+                while True:
+                    vid, image = self.print_fetcher.results.get_nowait()
+                    if image is not None:
+                        self._take_fingerprint(vid, image)
+            except queue.Empty:
+                pass
         while len(self._photos) > _PHOTO_CAP:
             vid, _ = self._photos.popitem(last=False)
             self.fetcher.forget(vid)
@@ -457,6 +587,7 @@ class CurationDialog(tk.Toplevel):
         self.canvas.tag_raise(ids["pic"], ids["bg"])
         for key in ("dur", "veil", "title"):
             self.canvas.tag_raise(ids[key])
+        self.canvas.tag_raise(f"la{position}")
         self._paint(position)
 
     # -- gestures ------------------------------------------------------------
@@ -476,8 +607,25 @@ class CurationDialog(tk.Toplevel):
             self._refresh_header()
 
     def _on_filter(self) -> None:
+        if self.lookalike_view:        # typing in the filter leaves that view
+            self.lookalike_view = False
+            self.lookalike_button.configure(text=f"Look-alikes ({len(self.pairs)})")
         self.selection.set_filter(self.filter_var.get())
         self._order = self.selection.visible()
+        self._clear()
+        self.canvas.yview_moveto(0)
+        self._relayout()
+
+    def _toggle_lookalike_view(self) -> None:
+        """Set each group of look-alikes side by side, or show everything
+        again (under whatever the filter says)."""
+        self.lookalike_view = not self.lookalike_view
+        if self.lookalike_view:
+            self._order = self.selection.show_only(lookalikes.side_by_side_order(self.pairs))
+            self.lookalike_button.configure(text="Show all")
+        else:
+            self._order = self.selection.set_filter(self.filter_var.get())
+            self.lookalike_button.configure(text=f"Look-alikes ({len(self.pairs)})")
         self._clear()
         self.canvas.yview_moveto(0)
         self._relayout()
@@ -513,6 +661,8 @@ class CurationDialog(tk.Toplevel):
         except (tk.TclError, ValueError):
             pass
         self.fetcher.stop()
+        if self.print_fetcher is not None:
+            self.print_fetcher.stop()
         self.grab_release()
         self.destroy()
 

@@ -154,6 +154,16 @@ class Selection:
         self.anchor = None   # an anchor outside the new view would mislead
         return self.visible()
 
+    def show_only(self, indices: Sequence[int]) -> list[int]:
+        """Restrict visibility to exactly ``indices``, in that order: the
+        grid's look-alike view, which sets each group of look-alikes side by
+        side.  The bulk operations then act on these tiles alone, exactly as
+        beneath a text filter.  ``set_filter`` (even with empty text) leaves
+        this view."""
+        self._visible = [i for i in indices if 0 <= i < len(self.tiles)]
+        self.anchor = None
+        return self.visible()
+
     def visible(self) -> list[int]:
         """Indices presently visible, in display order."""
         return list(range(len(self.tiles))) if self._visible is None else list(self._visible)

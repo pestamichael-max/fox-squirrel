@@ -1,5 +1,24 @@
 2027-01-02  Griswold & Hamilton Technologies LLC
 
+	* fox_squirrel/lookalike_tile_pairs.py: New file.  Pairs planned
+	items that are probably one recording uploaded twice, by tidied
+	title and running time; pictures graded by a margin-cropped
+	difference hash, so a corner logo does not count.  Flags only.
+	* fox_squirrel/curation_grid.py (CurationDialog): A blue badge on
+	each paired tile naming both playlist numbers and the grade
+	(likely, check, art differs); paired tiles' pictures fetched in
+	the background and fingerprinted; a Look-alikes button sets each
+	group side by side.  Focus taken on first mapping, not before.
+	(badge_text): New function.
+	* fox_squirrel/tile_selection.py (Selection.show_only): New method.
+	* fox_squirrel/desk_colour_schemes.py (GridColours): flag and
+	flag_ink, in all three looks.
+	* tests/test_fox_squirrel_lookalikes.py: New file.
+	* tests/test_fox_squirrel_icons.py (test_every_look_is_legible):
+	The badge's contrast.
+	* tests/test_fox_squirrel_grid_window.py (TkTestCase): Collect
+	garbage after each window test, on the main thread.
+
 	* fox_squirrel/curation_grid.py (CurationDialog): Opens at most of
 	the screen, may be resized, maximised or put full screen (button or
 	F11), tiles reflowing.  No longer transient, since Windows gives a

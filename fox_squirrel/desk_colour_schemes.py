@@ -132,6 +132,10 @@ class GridColours:
     veil: str        # cover over a struck tile; placeholder before a picture
     dead: str        # a private or deleted item
     knob: str        # the switch's sliding knob
+    flag: str        # the look-alike badge; blue, so never confused with the
+                     # orange of a switch that is on, for any common colour
+                     # vision, and always carrying words, never colour alone
+    flag_ink: str    # the words on that badge
 
 
 @dataclass(frozen=True)
@@ -161,7 +165,8 @@ SCHEMES: dict[str, ColourScheme] = {
         field="#FFFFFF", field_ink="#1D212D", border="#C9C3B8",
         grid=GridColours(ground="#F6F3EE", tile="#FFFFFF", buff="#6B6458",
                          cream="#1D212D", rust="#B8692F", knob_off="#B9B2A6",
-                         veil="#E6E0D5", dead="#D7B5AC", knob="#FFFFFF")),
+                         veil="#E6E0D5", dead="#D7B5AC", knob="#FFFFFF",
+                         flag="#1F4E8C", flag_ink="#FFFFFF")),
     "dark": ColourScheme(
         name="dark", icon_mode="dark",
         ground="#000000", panel="#16171A", ink="#F2EFE9", muted="#A9A49B",
@@ -169,7 +174,8 @@ SCHEMES: dict[str, ColourScheme] = {
         field="#1D1E22", field_ink="#F2EFE9", border="#3A3B40",
         grid=GridColours(ground="#0B0B0D", tile="#1B1C20", buff="#A7A198",
                          cream="#F2EFE9", rust="#D08A4C", knob_off="#4A4B50",
-                         veil="#050505", dead="#5A3A35", knob="#F2EFE9")),
+                         veil="#050505", dead="#5A3A35", knob="#F2EFE9",
+                         flag="#8DB8EE", flag_ink="#000000")),
     "developer": ColourScheme(
         name="developer", icon_mode="developer",
         ground="#FAEBCC", panel="#F4DFB5", ink="#132533", muted="#466061",
@@ -177,7 +183,8 @@ SCHEMES: dict[str, ColourScheme] = {
         field="#FFF8EA", field_ink="#132533", border="#C6542F",
         grid=GridColours(ground="#F4DFB5", tile="#FBECCD", buff="#466061",
                          cream="#132533", rust="#C6542F", knob_off="#B9A888",
-                         veil="#E8D6B0", dead="#C9A08A", knob="#FFF8EA")),
+                         veil="#E8D6B0", dead="#C9A08A", knob="#FFF8EA",
+                         flag="#132533", flag_ink="#FFF8EA")),
 }
 
 #: The look a fresh install opens in.

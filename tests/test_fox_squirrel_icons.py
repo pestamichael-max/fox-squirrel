@@ -106,6 +106,7 @@ class LooksTest(unittest.TestCase):
             self.assertGreaterEqual(looks.contrast_ratio(scheme.accent, scheme.ground), 3.0, scheme.name)
             g = scheme.grid
             self.assertGreaterEqual(looks.contrast_ratio(g.cream, g.tile), 4.5, scheme.name)
+            self.assertGreaterEqual(looks.contrast_ratio(g.flag_ink, g.flag), 4.5, scheme.name)
             self.assertIn(scheme.icon_mode, art.ICON_MODES)
 
     def test_unfolding_overrides_dark(self):

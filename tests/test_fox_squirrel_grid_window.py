@@ -30,6 +30,7 @@ Sources
 
 from __future__ import annotations
 
+import gc
 import os
 import sys
 import tempfile
@@ -49,6 +50,22 @@ def _tk_root_or_skip(case: unittest.TestCase):
     except Exception as error:   # no Tk, or no display to show a window on
         case.skipTest(f"no display: {error}")
 
+
+
+class TkTestCase(unittest.TestCase):
+    """Base for tests that open Tk windows.
+
+    After each test the garbage collector is run here, on the main thread.
+    A destroyed Tk root that is left for the collector may otherwise be
+    finalised later on whatever thread happens to trigger a collection (in
+    this suite, the download workers of the harvest tests), and Tcl aborts
+    the process when an interpreter is deleted from a thread other than its
+    own ("async handler deleted by the wrong thread").  The application has
+    one root for its whole life, so only the test suite meets this.
+    """
+
+    def tearDown(self):
+        gc.collect()
 
 class TileLayoutTest(unittest.TestCase):
     """Where the running time and the switch now sit on a tile."""
@@ -107,7 +124,7 @@ class GridArithmeticTest(unittest.TestCase):
         self.assertGreaterEqual(scrollbar_thickness(96 / 72) / CLAM_ARROWSIZE, 1.25)
 
 
-class GridWindowTest(unittest.TestCase):
+class GridWindowTest(TkTestCase):
     """The real grid window, under a display."""
 
     def _selection(self) -> Selection:
@@ -172,7 +189,7 @@ class GridWindowTest(unittest.TestCase):
             root.destroy()
 
 
-class DeskScrollBarTest(unittest.TestCase):
+class DeskScrollBarTest(TkTestCase):
     """The desk window's two text boxes wear the larger, themed scroll bar."""
 
     def test_text_boxes_use_themed_scroll_bars(self):
