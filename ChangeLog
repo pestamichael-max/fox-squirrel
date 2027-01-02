@@ -1,5 +1,17 @@
 2027-01-02  Griswold & Hamilton Technologies LLC
 
+	* fox_squirrel/song_likeness_guess.py: New file.  EXPERIMENTAL.
+	Guesses from title and running time alone whether an item is music,
+	talk, or unsure.
+	* fox_squirrel/curation_grid.py (CurationDialog._guess_songs): New.
+	A "Guess songs (experimental)" button beside Invert: music on, talk
+	off, unsure left alone, among the tiles shown; a footer line says
+	what it did and asks for a check.
+	(CurationDialog._build): Look-alikes and Full screen moved to the
+	summary line, so nothing is clipped at the smallest width.
+	* fox_squirrel/tile_selection.py (Selection.set_each): New method.
+	* tests/test_fox_squirrel_song_guess.py: New file.
+
 	* fox_squirrel/lookalike_tile_pairs.py: New file.  Pairs planned
 	items that are probably one recording uploaded twice, by tidied
 	title and running time; pictures graded by a margin-cropped

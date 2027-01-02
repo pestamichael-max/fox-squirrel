@@ -205,6 +205,19 @@ class Selection:
             if not self.tiles[i].locked:
                 self.tiles[i].on = state
 
+    def set_each(self, states: dict[int, bool]) -> int:
+        """Switch each visible, unlocked tile named in ``states`` to its
+        given state, leaving every other tile as it was; return how many
+        tiles changed.  The grid's experimental song guess uses this, so it
+        respects the filter, the look-alike view and the lock exactly as the
+        other bulk buttons do."""
+        changed = 0
+        for i in self.visible():
+            if i in states and not self.tiles[i].locked and self.tiles[i].on != states[i]:
+                self.tiles[i].on = states[i]
+                changed += 1
+        return changed
+
     def invert(self) -> None:
         """Invert every visible, unlocked tile."""
         for i in self.visible():

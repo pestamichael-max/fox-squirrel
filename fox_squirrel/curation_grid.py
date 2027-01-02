@@ -58,6 +58,15 @@ again shows everything.  The flag never switches anything: the operator
 decides.  The badge is blue, never the orange that means "switch on", and
 always carries words, so it reads the same to every kind of colour vision.
 
+**Guess songs (experimental).**  A fourth bulk button, labelled as
+experimental, asks ``song_likeness_guess`` about each tile shown, from its
+title and running time alone (the operator's choice of 2 January 2027): it
+switches on what looks like music, switches off what looks like talk
+(reviews, news, podcasts, reactions), leaves the unsure as they were, and
+says how many of each it found, with a reminder to check.  Like the other
+bulk buttons it acts only on the tiles shown and never on a locked one;
+"All on" undoes it.
+
 **Scroll bar.**  A quarter larger than the theme's own, as everywhere in Fox
 Squirrel (see ``desk_colour_schemes.scrollbar_thickness``).
 
@@ -96,6 +105,7 @@ from tkinter import messagebox, ttk
 
 from . import APP_NAME
 from . import lookalike_tile_pairs as lookalikes
+from . import song_likeness_guess as song_guess
 from . import tile_geometry as geometry
 from .desk_colour_schemes import (DEFAULT_SCHEME, SCHEMES, GridColours,
                                   scrollbar_thickness)
@@ -315,28 +325,37 @@ class CurationDialog(tk.Toplevel):
         """Header with filter and bulk buttons; the grid; the footer."""
         top = tk.Frame(self, bg=self.k.ground)
         top.pack(side="top", fill="x", padx=12, pady=(10, 6))
-        self.header = tk.Label(top, bg=self.k.ground, fg=self.k.cream, font=self.font_header, anchor="w")
-        self.header.pack(side="top", fill="x")
+        # First line: the summary at the left; the view buttons (look-alikes,
+        # full screen) at the right, off the crowded second line so that
+        # nothing is clipped at the grid's smallest opening width.
+        summary_row = tk.Frame(top, bg=self.k.ground)
+        summary_row.pack(side="top", fill="x")
+        self.header = tk.Label(summary_row, bg=self.k.ground, fg=self.k.cream,
+                               font=self.font_header, anchor="w")
         controls = tk.Frame(top, bg=self.k.ground)
         controls.pack(side="top", fill="x", pady=(8, 0))
         tk.Label(controls, text="Filter", bg=self.k.ground, fg=self.k.buff,
                  font=self.font_small).pack(side="left")
         self.filter_var = tk.StringVar()
-        self.filter_entry = ttk.Entry(controls, textvariable=self.filter_var, width=36)
+        self.filter_entry = ttk.Entry(controls, textvariable=self.filter_var, width=28)
         self.filter_entry.pack(side="left", padx=(6, 16))
         for label, command in (("All on", lambda: self._bulk(True)),
                                ("All off", lambda: self._bulk(False)),
                                ("Invert", self._invert)):
             ttk.Button(controls, text=label, command=command).pack(side="left", padx=2)
+        self.guess_button = ttk.Button(controls, text="Guess songs (experimental)",
+                                       command=self._guess_songs)
+        self.guess_button.pack(side="left", padx=2)
         self.scope_note = tk.Label(controls, bg=self.k.ground, fg=self.k.buff, font=self.font_small)
         self.scope_note.pack(side="left", padx=10)
-        self.lookalike_button = ttk.Button(controls, command=self._toggle_lookalike_view)
-        if self.pairs:
-            self.lookalike_button.configure(text=f"Look-alikes ({len(self.pairs)})")
-            self.lookalike_button.pack(side="left", padx=(10, 2))
-        self.full_screen_button = ttk.Button(controls, text="Full screen (F11)",
+        self.full_screen_button = ttk.Button(summary_row, text="Full screen (F11)",
                                              command=self._toggle_full_screen)
         self.full_screen_button.pack(side="right", padx=2)
+        self.lookalike_button = ttk.Button(summary_row, command=self._toggle_lookalike_view)
+        if self.pairs:
+            self.lookalike_button.configure(text=f"Look-alikes ({len(self.pairs)})")
+            self.lookalike_button.pack(side="right", padx=2)
+        self.header.pack(side="left", fill="x", expand=True)
 
         body = tk.Frame(self, bg=self.k.ground)
         body.pack(side="top", fill="both", expand=True)
@@ -349,6 +368,8 @@ class CurationDialog(tk.Toplevel):
         foot = tk.Frame(self, bg=self.k.ground)
         foot.pack(side="bottom", fill="x", padx=12, pady=10)
         ttk.Button(foot, text="Cancel run", command=self._cancel).pack(side="left")
+        self.guess_note = tk.Label(foot, bg=self.k.ground, fg=self.k.cream, font=self.font_small)
+        self.guess_note.pack(side="left", padx=12)
         self.go = ttk.Button(foot, command=self._confirm)
         self.go.pack(side="right")
         tk.Label(foot, text="Click to switch; shift-click for a range.",
@@ -633,6 +654,24 @@ class CurationDialog(tk.Toplevel):
     def _bulk(self, state: bool) -> None:
         self.selection.set_all(state)
         self._repaint_all()
+
+    def _guess_songs(self) -> None:
+        """Apply the experimental song guess to the tiles shown and say what
+        it did, with the reminder that it is a guess to be checked."""
+        tiles = self.selection.tiles
+        verdicts = {i: song_guess.guess(tiles[i].title, tiles[i].duration_s)
+                    for i in self._order if not tiles[i].locked}
+        states = {i: v == song_guess.SONG for i, v in verdicts.items() if v != song_guess.UNSURE}
+        self.selection.set_each(states)
+        songs = sum(1 for v in verdicts.values() if v == song_guess.SONG)
+        talk = sum(1 for v in verdicts.values() if v == song_guess.NOT_SONG)
+        unsure = len(verdicts) - songs - talk
+        self._repaint_all()
+        # Its own line in the footer, so that it stays in view while the
+        # operator checks the guess tile by tile.
+        self.guess_note.configure(
+            text=f"Experimental guess: {songs} songs on, {talk} not songs off, "
+                 f"{unsure} unsure left as they were. Please check.")
 
     def _invert(self) -> None:
         self.selection.invert()
